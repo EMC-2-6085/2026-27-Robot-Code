@@ -3,6 +3,11 @@ package org.firstinspires.ftc.teamcode.SubSystems;
 import org.firstinspires.ftc.teamcode.SubSystems.Localization.TagPose;
 import org.firstinspires.ftc.teamcode.Util.Constants.mephiConstants;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import org.firstinspires.ftc.teamcode.Commands.IntakeCommand;
+import org.firstinspires.ftc.teamcode.Commands.ForwardIndexCommand;
+import org.firstinspires.ftc.teamcode.Commands.BackwardIndexCommand;
+import org.firstinspires.ftc.teamcode.Commands.OhShitCommand;
+import org.firstinspires.ftc.teamcode.Util.Constants.intakeArmConstants;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -23,18 +28,42 @@ public class Mephistopheles {
 
     private double lastHeadingError = 0;
     private long lastHeadingTime = System.currentTimeMillis();
+    
+    private Intake intake;
+    private IntakeArm intakeArm;
+    private Indexer indexer;
+    
+    private IntakeCommand raiseCommand;
+    private IntakeCommand lowerCommand;
+    private IntakeCommand inCommand;
+    private ForwardIndexCommand forwardIndex;
+    private BackwardIndexCommand backwardIndex;
+    private OhShitCommand ohShitCommand;
 
     public Mephistopheles(HardwareMap hardwareMap,
                           Localization localization,
                           MotorPID leftRearPID,
                           MotorPID rightRearPID,
                           MotorPID leftFrontPID,
-                          MotorPID rightFrontPID) {
+                          MotorPID rightFrontPID,
+                          Intake intake,
+                          IntakeArm intakeArm,
+                          Indexer indexer) {
         this.localization = localization;
         this.leftRearPID = leftRearPID;
         this.rightRearPID = rightRearPID;
         this.leftFrontPID = leftFrontPID;
         this.rightFrontPID = rightFrontPID;
+        this.intake = intake;
+        this.intakeArm = intakeArm;
+        this.indexer = indexer;
+
+        this.raiseCommand = new IntakeCommand(intakeArm, intake, intakeArmConstants.ARM_UP_RADIANS);
+        this.lowerCommand = new IntakeCommand(intakeArm, intake, intakeArmConstants.ARM_DOWN_RADIANS);
+        this.inCommand = new IntakeCommand(intakeArm, intake, intakeArmConstants.ARM_IN_RADIANS);
+        this.forwardIndex = new ForwardIndexCommand(indexer);
+        this.backwardIndex = new BackwardIndexCommand(indexer);
+        this.ohShitCommand = new OhShitCommand(intake, intakeArm, indexer, null);
     }
 
     private double normalizeAngle(double angle) {
@@ -144,16 +173,13 @@ public class Mephistopheles {
 
         switch (code) {
             case 1:
-                //lights.whiteOn();
+                inCommand.execute();
                 break;
             case 2:
-                //lights.redOn();
+                lowerCommand.execute();
                 break;
             case 3:
-                //lights.greenOn();
-                break;
-            case 4:
-                //lights.blueOn();
+                raiseCommand.execute();
                 break;
             default:
                 break;
@@ -168,30 +194,101 @@ public class Mephistopheles {
     }
 
     public static class PathConfig {
-        private static final String aprilTagConfigPath = "/sdcard/FIRST/MephiFiles/Config.csv";
+        public List<PathPoint> targets = new ArrayList<>();
+        public double xOffset = 0.0;
+        public double yOffset = 0.0;
+        
+        public boolean hasStartPoint = false;
+        public double startX = 0.0;
+        public double startY = 0.0;
+        public double startHeading = 0.0;
+        public String debugLog = "";
 
-        public static Map<String, TagPose> loadAprilTagConfig() {
-            Map<String, TagPose> tags = new HashMap<>();
-            File file = new File(aprilTagConfigPath);
-            if (!file.exists()) return tags;
+        public PathConfig(String fileName) {
+            File dir = new File("/sdcard/FIRST/MephiFiles/AutoPaths");
+            File file = new File(dir, fileName);
+
+            debugLog = "Path: " + file.getAbsolutePath() + " | Exists: " + file.exists();
+
+            if (!file.exists()) return;
 
             try (BufferedReader br = new BufferedReader(new FileReader(file))) {
                 String line;
-                boolean first = true;
-                while ((line = br.readLine()) != null) {
-                    if (first) { first = false; continue; }
-                    String[] v = line.split(",");
-                    if (v.length < 11) continue;
-                    String key = v[1].trim() + "_" + v[2].trim();
 
-                    tags.put(key, new TagPose(
-                        Double.parseDouble(v[3]), Double.parseDouble(v[4]), Double.parseDouble(v[5]),
-                        Double.parseDouble(v[6]), Double.parseDouble(v[7]), Double.parseDouble(v[8]),
-                        Double.parseDouble(v[9]), Double.parseDouble(v[10])
-                    ));
+                while ((line = br.readLine()) != null) {
+                    line = line.replace("\r", "").replace("\uFEFF", "").trim();
+                    if (line.isEmpty()) continue;
+
+                    if (line.startsWith("; OFFSETS:")) {
+                        String[] tokens = line.substring(10).trim().split("\\s+");
+                        for (String token : tokens) {
+                            if (token.startsWith("X=")) xOffset = Double.parseDouble(token.substring(2));
+                            if (token.startsWith("Y=")) yOffset = Double.parseDouble(token.substring(2));
+                        }
+                        continue;
+                    }
+
+                    if (line.startsWith("; START:")) {
+                        String[] rawParts = line.substring(7).trim().split("[:\\s,]+");
+                        List<Double> nums = new ArrayList<>();
+                        for (String p : rawParts) {
+                            try {
+                                nums.add(Double.parseDouble(p));
+                            } catch (NumberFormatException ignored) {}
+                        }
+
+                        if (nums.size() >= 3) {
+                            startX = nums.get(0);
+                            startY = nums.get(1);
+                            startHeading = Math.toRadians(nums.get(2));
+                            hasStartPoint = true;
+                        }
+                        continue;
+                    }
+
+                    if (line.startsWith(";")) continue;
+
+                    if (line.startsWith("G") || line.startsWith("g")) {
+                        String[] tokens = line.split("\\s+");
+                        double x = 0.0, y = 0.0, heading = 0.0;
+                        int speedPct = 100, mCode = -1;
+                        String motionType = "G01";
+
+                        for (String token : tokens) {
+                            if (token.isEmpty()) continue;
+                            String upperToken = token.toUpperCase();
+                            
+                            if (upperToken.startsWith("G00") || upperToken.equals("G0")) {
+                                motionType = "G00";
+                                continue;
+                            } else if (upperToken.startsWith("G01") || upperToken.equals("G1")) {
+                                motionType = "G01";
+                                continue;
+                            }
+
+                            if (token.length() < 2) continue;
+                            char cmd = Character.toUpperCase(token.charAt(0));
+                            
+                            String val = token.substring(1).replaceAll("[^0-9.\\-]", "");
+                            if (val.isEmpty()) continue;
+
+                            switch (cmd) {
+                                case 'X': x = Double.parseDouble(val) + xOffset; break;
+                                case 'Y': y = Double.parseDouble(val) + yOffset; break;
+                                case 'Z': heading = Math.toRadians(Double.parseDouble(val)); break;
+                                case 'F': speedPct = Integer.parseInt(val); break;
+                                case 'M': mCode = Integer.parseInt(val); break;
+                            }
+                        }
+
+                        targets.add(new PathPoint(x, y, heading, speedPct, mCode, motionType));
+                    }
                 }
-            } catch (Exception e) { e.printStackTrace(); }
-            return tags;
+                debugLog += " | Loaded " + targets.size() + " points.";
+            } catch (Exception e) {
+                debugLog += " | Error: " + e.getMessage();
+                e.printStackTrace();
+            }
         }
 
         public static class PathPoint {
@@ -215,95 +312,13 @@ public class Mephistopheles {
                 this.motionType = motionType != null ? motionType : "G01";
             }
         }
-
-        public List<PathPoint> targets = new ArrayList<>();
-        public double xOffset = 0.0;
-        public double yOffset = 0.0;
-        
-        public boolean hasStartPoint = false;
-        public double startX = 0.0;
-        public double startY = 0.0;
-        public double startHeading = 0.0;
-
-        public PathConfig(String fileName) {
-            File file = new File("/sdcard/FIRST/MephiFiles/AutoPaths/" + fileName);
-
-            if (!file.exists()) return;
-
-            try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-                String line;
-
-                while ((line = br.readLine()) != null) {
-                    line = line.trim();
-                    if (line.isEmpty()) continue;
-
-                    if (line.startsWith("; OFFSETS:")) {
-                        String[] tokens = line.substring(10).trim().split("\\s+");
-                        for (String token : tokens) {
-                            if (token.startsWith("X=")) xOffset = Double.parseDouble(token.substring(2));
-                            if (token.startsWith("Y=")) yOffset = Double.parseDouble(token.substring(2));
-                        }
-                        continue;
-                    }
-
-                    if (line.startsWith("; START:")) {
-                        String[] parts = line.substring(7).trim().split(":");
-                        if (parts.length >= 4) {
-                            startX = Double.parseDouble(parts[1].trim());
-                            startY = Double.parseDouble(parts[2].trim());
-                            startHeading = Math.toRadians(Double.parseDouble(parts[3].trim()));
-                            hasStartPoint = true;
-                        }
-                        continue;
-                    }
-
-                    if (line.startsWith(";")) continue;
-
-                    if (line.startsWith("G")) {
-                        String[] tokens = line.split("\\s+");
-                        double x = 0.0, y = 0.0, heading = 0.0;
-                        int speedPct = 100, mCode = -1;
-                        String motionType = "G01";
-
-                        for (String token : tokens) {
-                            if (token.isEmpty()) continue;
-                            String upperToken = token.toUpperCase();
-                            
-                            if (upperToken.startsWith("G00") || upperToken.equals("G0")) {
-                                motionType = "G00";
-                                continue;
-                            } else if (upperToken.startsWith("G01") || upperToken.equals("G1")) {
-                                motionType = "G01";
-                                continue;
-                            }
-
-                            if (token.length() < 2) continue;
-                            char cmd = Character.toUpperCase(token.charAt(0));
-                            String val = token.substring(1);
-
-                            switch (cmd) {
-                                case 'X': x = Double.parseDouble(val) + xOffset; break;
-                                case 'Y': y = Double.parseDouble(val) + yOffset; break;
-                                case 'Z': heading = Math.toRadians(Double.parseDouble(val)); break;
-                                case 'F': speedPct = Integer.parseInt(val); break;
-                                case 'M': mCode = Integer.parseInt(val); break;
-                            }
-                        }
-
-                        targets.add(new PathPoint(x, y, heading, speedPct, mCode, motionType));
-                    }
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
     }
 
     public static class MephistophelesPath {
 
         private final Mephistopheles mephi;
         private final Localization loc;
-        private final PathConfig config;
+        public final PathConfig config;
 
         private int targetIndex = 0;
 

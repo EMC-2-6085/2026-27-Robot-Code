@@ -140,6 +140,11 @@ public class Main extends LinearOpMode {
                     forwardIndex.end();
                     backwardIndex.end();
                 }
+                //reset intake to 0
+                if (gamepad2.a && robot.intakeArm.getTargetPosition() < 0.1 && Math.abs(robot.intakeArm.intakeArmPID.getError()) <= 150 && robot.intakeArm.intakeArmPID.getPosition() < 30) {
+                    robot.intakeArm.intakeArmPID.zeroEncoder();
+                    robot.intakeArm.setArmTargetPosition(0);
+                }
                 
                 telemetry.addData("Movement", moveField ? "Field" : "Robot");
                 telemetry.addData("X (m)", robot.local.getX());
@@ -155,7 +160,10 @@ public class Main extends LinearOpMode {
                 telemetry.addData("Indexer At Target", robot.indexer.checkAcceptableError());
                 telemetry.addData("Shooter RPM", robot.shooter.getRPM());
                 telemetry.addData("Shooter At Target", robot.shooter.checkAcceptableError());
-
+                telemetry.addData("error", Math.abs(robot.intakeArm.intakeArmPID.getError()));
+                telemetry.addData("target", robot.intakeArm.getTargetPosition());
+                telemetry.addData("pos", robot.intakeArm.intakeArmPID.getPosition());
+                
                 //target position for shooting
                 double[] targetPose = robot.vision.getActiveTargetPosition(robot.local);
                 if (targetPose != null) {
@@ -190,20 +198,20 @@ public class Main extends LinearOpMode {
                     glassWindow.addGraph("Robot/Heading", robot.local.getHeading(), null, 0.0001);
                     glassWindow.addField("Field/Vector Map", robot.local.getX(), robot.local.getY(), robot.local.getHeading());
                     glassWindow.addGraph("Battery/Volts", voltSensor.getVoltage(), "V", 0.01);
-                    glassWindow.addString("Vision/Active Cluster", robot.vision.getActiveCluster());
+                    //glassWindow.addString("Vision/Active Cluster", robot.vision.getActiveCluster());
                     glassWindow.addDouble("Vision/Tags Visible", robot.vision.getCamDetections().size());
-                    glassWindow.addDouble("Arm/Target (rad)", robot.intakeArm.getTargetPosition());
-                    glassWindow.addDouble("Arm/Position (rad)", robot.intakeArm.intakeArmPID.getPosition() / intakeArmConstants.RADIANS_TO_TICKS);
-                    glassWindow.addBoolean("Arm/At Target", robot.intakeArm.checkAcceptableError());
-                    glassWindow.addDouble("Intake/RPM", robot.intake.getRPM());
-                    glassWindow.addDouble("Intake/Target RPM", robot.intake.getTargetRPM());
-                    glassWindow.addBoolean("Intake/At Target", robot.intake.checkAcceptableError());
-                    glassWindow.addDouble("Indexer/RPM", robot.indexer.getRPM());
-                    glassWindow.addDouble("Indexer/Target RPM", robot.indexer.getTargetRPM());
-                    glassWindow.addBoolean("Indexer/At Target", robot.indexer.checkAcceptableError());
-                    glassWindow.addDouble("Shooter/RPM", robot.shooter.getRPM());
-                    glassWindow.addDouble("Shooter/Target RPM", robot.shooter.getTargetRPM());
-                    glassWindow.addBoolean("Shooter/At Target", robot.shooter.checkAcceptableError());
+                    glassWindow.addDouble("Arm/Arm Target (rad)", robot.intakeArm.getTargetPosition());
+                    glassWindow.addDouble("Arm/Arm Position (rad)", robot.intakeArm.intakeArmPID.getPosition() / intakeArmConstants.RADIANS_TO_TICKS);
+                    glassWindow.addBoolean("Arm/Arm At Target", robot.intakeArm.checkAcceptableError());
+                    glassWindow.addDouble("Intake/Intake RPM", robot.intake.getRPM());
+                    glassWindow.addDouble("Intake/Intake Target RPM", robot.intake.getTargetRPM());
+                    glassWindow.addBoolean("Intake/Intake At Target", robot.intake.checkAcceptableError());
+                    glassWindow.addDouble("Indexer/Indexer RPM", robot.indexer.getRPM());
+                    glassWindow.addDouble("Indexer/Indexer Target RPM", robot.indexer.getTargetRPM());
+                    glassWindow.addBoolean("Indexer/Indexer At Target", robot.indexer.checkAcceptableError());
+                    glassWindow.addDouble("Shooter/Shooter RPM", robot.shooter.getRPM());
+                    glassWindow.addDouble("Shooter/Shooter Target RPM", robot.shooter.getTargetRPM());
+                    glassWindow.addBoolean("Shooter/Shooter At Target", robot.shooter.checkAcceptableError());
                 }
             }
 

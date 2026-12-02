@@ -72,7 +72,7 @@ public class ShootCommand {
             double targetX;
             double targetY;
 
-            double goalYAudience = 0.0;     
+            double goalYAudience = 0.003;     
             double goalYBackside = 3.6576;  
 
             boolean isBackside = (currentY >= 2.3288);
@@ -87,9 +87,9 @@ public class ShootCommand {
             }
             
             if (this.isRed) {
-                targetX = 1.524;
+                targetX = 1.2927;
             } else {
-                targetX = 2.1336;
+                targetX = 1.908;
             }
 
             targetPose = new double[] { targetX, targetY, targetHeading };

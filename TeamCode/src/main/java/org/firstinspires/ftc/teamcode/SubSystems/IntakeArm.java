@@ -50,5 +50,12 @@ public class IntakeArm {
 
     public void periodic() {
         intakeArmPID.periodic();
+        if (getTargetPosition() < 0.1 && Math.abs(intakeArmPID.getError()) <= 150 && intakeArmPID.getPosition() < 70) {
+            intakeArmPID.zeroEncoder();
+            intakeArmPID.setTarget(0);
+        }
+        if (checkAcceptableError() == true) {
+            setTargetToCurrentPos();
+        }
     }
 }

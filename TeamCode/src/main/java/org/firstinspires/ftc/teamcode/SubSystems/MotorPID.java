@@ -60,6 +60,17 @@ public class MotorPID {
         this.lastErrorChangeTime = System.currentTimeMillis();
         this.lastLoopTime = System.currentTimeMillis();
     }
+    
+    public void zeroEncoder() {
+        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+    
+        this.targetPosition = 0;
+        this.integral = 0;
+        this.lastError = 0;
+        this.lastErrorChangeTime = System.currentTimeMillis();
+        this.powerMode = false;
+    }
 
     public void periodic() {
         if (powerMode) {
@@ -90,7 +101,7 @@ public class MotorPID {
 
         if (Math.abs(error) < acceptableError) {
             output = 0;
-            motor.setPower(0);
+            //motor.setPower(0);
         } else {
             motor.setPower(output);
         }

@@ -43,13 +43,16 @@ public class Robot {
         posPIDLeftFront = new MotorPID(drive.leftFront, kP, kI, kD, integralLimit, acceptableError);
         posPIDRightFront = new MotorPID(drive.rightFront, kP, kI, kD, integralLimit, acceptableError);
 
-        mephi = new Mephistopheles (
+        mephi = new Mephistopheles(
             hardwareMap,
             local,
             posPIDLeftRear,
             posPIDRightRear,
             posPIDLeftFront,
-            posPIDRightFront
+            posPIDRightFront,
+            intake,
+            intakeArm,
+            indexer
         );
     }
 }
