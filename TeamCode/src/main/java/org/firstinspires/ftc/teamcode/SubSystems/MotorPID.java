@@ -45,7 +45,7 @@ public class MotorPID {
 
     public void setTarget(double targetTicks) {
         if (this.targetTicks != targetTicks) {
-            this.integralSum = 0; // Reset windup on target change
+            this.integralSum = 0;
         }
         this.targetTicks = targetTicks;
         this.powerMode = false;
@@ -90,7 +90,6 @@ public class MotorPID {
         double dt = timer.seconds();
         timer.reset();
 
-        // Check deadband to prevent micro-oscillations
         if (Math.abs(error) <= acceptableError) {
             integralSum = 0;
             double ff = (feedforwardFunction != null) ? feedforwardFunction.apply(getPosition(), error) : 0.0;
@@ -99,27 +98,22 @@ public class MotorPID {
             return;
         }
 
-        // Proportional term
         double p = error * kP;
 
-        // Integral term with anti-windup clamping
         integralSum += error * dt;
         if (integralLimit > 0) {
             integralSum = Math.max(-integralLimit, Math.min(integralLimit, integralSum));
         }
         double i = integralSum * kI;
 
-        // Derivative term
         double derivative = (dt > 0) ? (error - lastError) / dt : 0;
         double d = derivative * kD;
 
-        // Feedforward term (Gravity + Static Friction)
         double ff = 0.0;
         if (feedforwardFunction != null) {
             ff = feedforwardFunction.apply(getPosition(), error);
         }
 
-        // Total output
         double output = p + i + d + ff;
         output = Math.max(-1.0, Math.min(1.0, output));
 

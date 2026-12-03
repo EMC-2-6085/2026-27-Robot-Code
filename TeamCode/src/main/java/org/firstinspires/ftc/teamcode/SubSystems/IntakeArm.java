@@ -9,6 +9,11 @@ public class IntakeArm {
     public final DcMotor intakeArm;
     public MotorPID intakeArmPID;
 
+    private final TrapezoidProfile profile;
+    private TrapezoidProfile.State profileGoal;
+    private TrapezoidProfile.State profileSetpoint;
+    private double armTargetRadians;
+
     public IntakeArm(HardwareMap hardwareMap) {
         intakeArm = hardwareMap.get(DcMotor.class, "intakeArm");
         intakeArm.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -31,6 +36,18 @@ public class IntakeArm {
             }
             return gravityFF + staticFF;
         });
+
+        //trapezoiding my little profile till i constraint
+        TrapezoidProfile.Constraints constraints = new TrapezoidProfile.Constraints(
+            intakeArmConstants.MAX_VELOCITY,
+            intakeArmConstants.MAX_ACCELERATION
+        );
+        profile = new TrapezoidProfile(constraints);
+        
+        double currentRadians = intakeArm.getCurrentPosition() / intakeArmConstants.RADIANS_TO_TICKS;
+        profileGoal = new TrapezoidProfile.State(currentRadians, 0);
+        profileSetpoint = new TrapezoidProfile.State(currentRadians, 0);
+        armTargetRadians = currentRadians;
     }
 
     public void armUp() {
@@ -45,8 +62,9 @@ public class IntakeArm {
         setArmTargetPosition(intakeArmConstants.ARM_IN_RADIANS);
     }
 
-    public void setArmTargetPosition(double target) {
-        intakeArmPID.setTarget(toEncoderTicks(target));
+    public void setArmTargetPosition(double targetRadians) {
+        armTargetRadians = targetRadians;
+        profileGoal = new TrapezoidProfile.State(targetRadians, 0);
     }
 
     public boolean checkAcceptableError() {
@@ -54,23 +72,20 @@ public class IntakeArm {
     }
 
     public void setTargetToCurrentPos() {
-        intakeArmPID.setTarget(intakeArmPID.getPosition());
-    }
-
-    public double toEncoderTicks(double radians) {
-        return radians * intakeArmConstants.RADIANS_TO_TICKS;
-    }
-
-    public double getTargetPosition() {
-        return intakeArmPID.getTarget() / intakeArmConstants.RADIANS_TO_TICKS;
+        double currentRadians = intakeArm.getCurrentPosition() / intakeArmConstants.RADIANS_TO_TICKS;
+        profileSetpoint = new TrapezoidProfile.State(currentRadians, 0.0);
+        setArmTargetPosition(currentRadians);
     }
 
     public void periodic() {
+        // Calculate smooth trapezoid profile setpoint (20ms loop time = 0.02s)
+        profileSetpoint = profile.calculate(0.02, profileSetpoint, profileGoal);
+
+        // Convert profile position setpoint from radians to encoder ticks and send to PID
+        double targetTicks = profileSetpoint.position * intakeArmConstants.RADIANS_TO_TICKS;
+        intakeArmPID.setTarget(targetTicks);
+
+        // Run the PID loop handler
         intakeArmPID.periodic();
-        if (getTargetPosition() < 0.1 && Math.abs(intakeArmPID.getError()) <= 150 && intakeArmPID.getPosition() < 70) {
-            //intakeArmPID.zeroEncoder();
-            //intakeArmPID.setTarget(0);
-            // uncomment when slipping issue is fixed
-        }
     }
 }
