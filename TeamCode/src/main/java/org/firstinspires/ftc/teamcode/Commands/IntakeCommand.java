@@ -24,7 +24,7 @@ public class IntakeCommand {
 
         if (endRadians == intakeArmConstants.ARM_DOWN_RADIANS){
             intake.intake();
-        }else{
+        } else {
             intake.stop();
         }
     }

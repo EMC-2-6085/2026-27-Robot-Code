@@ -36,17 +36,26 @@ public class Constants {
   }
 
   public static class intakeArmConstants {
-    public static final double ARM_KP = 0.01; //temp
-    public static final double ARM_KI = 0.0002; //temp
-    public static final double ARM_KD = 0.00014; //temp
-    public static final double INTEGRAL_LIMIT = 600.0;
+        public static final double KU = 4.0; //temp
+        public static final double TU = 0.6; //temp
 
-    public static final double ARM_UP_RADIANS = 3.14159;
-    public static final double ARM_DOWN_RADIANS = 1.32; //temp
-    public static final double ARM_IN_RADIANS = 0.0; //temp
-    public static final double ACCEPTABLE_ERROR = 5.0;
+        //using the no overshoot profile row in ziegler nichols
+        public static final double ARM_KP = 0.2 * KU; 
+        public static final double ARM_KI = (2.0 / 5.0) * (KU / TU); 
+        public static final double ARM_KD = (1.0 / 15.0) * KU * TU; 
 
-    public static final double RADIANS_TO_TICKS = 117.46;
+        public static final double INTEGRAL_LIMIT = 600.0; //temp
+
+        public static final double ARM_UP_RADIANS = 3.14159; //temp
+        public static final double ARM_DOWN_RADIANS = 1.32; //temp
+        public static final double ARM_IN_RADIANS = 0.0; //temp
+        public static final double ACCEPTABLE_ERROR = 5.0; //temp
+
+        public static final double RADIANS_TO_TICKS = 117.46; //temp
+
+        public static final double ARM_KG = 0.04; //temp
+        public static final double ARM_KS = 0.03; //temp
+        //holy shit so many things to tune im gonna kms
   }
 
   public static class intakeConstants {
@@ -90,5 +99,5 @@ public class Constants {
     public static final int[] RED_BACKSIDE_TAGS  = {30, 31, 32, 33};
     public static final int[] BLUE_AUDIENCE_TAGS  = {38, 39, 40, 41};
     public static final int[] BLUE_BACKSIDE_TAGS  = {42, 43, 44, 45};
-}
+  }
 }

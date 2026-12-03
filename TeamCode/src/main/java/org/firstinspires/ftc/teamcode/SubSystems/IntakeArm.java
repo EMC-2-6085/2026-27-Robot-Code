@@ -1,4 +1,5 @@
 package org.firstinspires.ftc.teamcode.SubSystems;
+
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.Util.Constants.intakeArmConstants;
@@ -11,9 +12,25 @@ public class IntakeArm {
     public IntakeArm(HardwareMap hardwareMap) {
         intakeArm = hardwareMap.get(DcMotor.class, "intakeArm");
         intakeArm.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        intakeArmPID = new MotorPID(intakeArm,
-            intakeArmConstants.ARM_KP, intakeArmConstants.ARM_KI, intakeArmConstants.ARM_KD,
-            intakeArmConstants.INTEGRAL_LIMIT, intakeArmConstants.ACCEPTABLE_ERROR);
+        
+        intakeArmPID = new MotorPID(
+            intakeArm,
+            intakeArmConstants.ARM_KP,
+            intakeArmConstants.ARM_KI,
+            intakeArmConstants.ARM_KD,
+            intakeArmConstants.INTEGRAL_LIMIT,
+            intakeArmConstants.ACCEPTABLE_ERROR
+        );
+
+        intakeArmPID.setFeedforward((positionTicks, error) -> {
+            double radians = positionTicks / intakeArmConstants.RADIANS_TO_TICKS;
+            double gravityFF = intakeArmConstants.ARM_KG * Math.cos(radians);
+            double staticFF = 0.0;
+            if (Math.abs(error) > intakeArmConstants.ACCEPTABLE_ERROR) {
+                staticFF = intakeArmConstants.ARM_KS * Math.signum(error);
+            }
+            return gravityFF + staticFF;
+        });
     }
 
     public void armUp() {
@@ -51,11 +68,9 @@ public class IntakeArm {
     public void periodic() {
         intakeArmPID.periodic();
         if (getTargetPosition() < 0.1 && Math.abs(intakeArmPID.getError()) <= 150 && intakeArmPID.getPosition() < 70) {
-            intakeArmPID.zeroEncoder();
-            intakeArmPID.setTarget(0);
-        }
-        if (checkAcceptableError() == true) {
-            setTargetToCurrentPos();
+            //intakeArmPID.zeroEncoder();
+            //intakeArmPID.setTarget(0);
+            // uncomment when slipping issue is fixed
         }
     }
 }

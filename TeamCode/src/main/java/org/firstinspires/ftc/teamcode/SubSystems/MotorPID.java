@@ -1,139 +1,129 @@
 package org.firstinspires.ftc.teamcode.SubSystems;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.util.ElapsedTime;
+import java.util.function.BiFunction;
 
 public class MotorPID {
 
     private final DcMotor motor;
-
-    private double kP;
-    private double kI;
-    private double kD;
+    private double kP, kI, kD;
     private double integralLimit;
     private double acceptableError;
 
-    private double targetPosition;
-    private double integral = 0;
+    private double targetTicks = 0;
+    private double integralSum = 0;
     private double lastError = 0;
-    private long lastErrorChangeTime = 0;
-    private long lastLoopTime;
+    
+    private final ElapsedTime timer = new ElapsedTime();
+    private BiFunction<Double, Double, Double> feedforwardFunction = null;
 
     private boolean powerMode = false;
-    private double directPower = 0;
+    private double directPower = 0.0;
 
-    public MotorPID(DcMotor motor, double kP, double kI, double kD,
-                    double integralLimit, double acceptableError) {
+    public MotorPID(DcMotor motor, double kP, double kI, double kD, double integralLimit, double acceptableError) {
         this.motor = motor;
         this.kP = kP;
         this.kI = kI;
         this.kD = kD;
         this.integralLimit = integralLimit;
         this.acceptableError = acceptableError;
-
-        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
-        this.targetPosition = 0; 
-        this.integral = 0;
-        this.lastError = 0;
-        this.lastErrorChangeTime = 0;
-        this.lastLoopTime = System.currentTimeMillis();
+        timer.reset();
     }
 
-    public void setTarget(double target) {
+    public void setGains(double kP, double kI, double kD) {
+        this.kP = kP;
+        this.kI = kI;
+        this.kD = kD;
+    }
+
+    public void setFeedforward(BiFunction<Double, Double, Double> ff) {
+        this.feedforwardFunction = ff;
+    }
+
+    public void setTarget(double targetTicks) {
+        if (this.targetTicks != targetTicks) {
+            this.integralSum = 0; // Reset windup on target change
+        }
+        this.targetTicks = targetTicks;
         this.powerMode = false;
-        targetPosition = target; 
-        integral = 0;
-        lastError = 0;
-        lastErrorChangeTime = System.currentTimeMillis();
+    }
+
+    public double getTarget() {
+        return targetTicks;
+    }
+
+    public double getPosition() {
+        return motor.getCurrentPosition();
+    }
+
+    public double getError() {
+        return targetTicks - getPosition();
+    }
+
+    public boolean isAtTarget() {
+        return Math.abs(getError()) <= acceptableError;
+    }
+
+    public void zeroEncoder() {
+        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        targetTicks = 0;
+        integralSum = 0;
     }
 
     public void setPower(double power) {
         this.powerMode = true;
         this.directPower = Math.max(-1.0, Math.min(1.0, power));
-        motor.setPower(this.directPower);
-    }
-
-    public void reset() {
-        this.integral = 0;
-        this.lastError = 0;
-        this.lastErrorChangeTime = System.currentTimeMillis();
-        this.lastLoopTime = System.currentTimeMillis();
-    }
-    
-    public void zeroEncoder() {
-        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-    
-        this.targetPosition = 0;
-        this.integral = 0;
-        this.lastError = 0;
-        this.lastErrorChangeTime = System.currentTimeMillis();
-        this.powerMode = false;
     }
 
     public void periodic() {
         if (powerMode) {
             motor.setPower(directPower);
+            timer.reset();
             return;
         }
 
-        double currentPos = motor.getCurrentPosition();
-        double error = targetPosition - currentPos;
+        double error = getError();
+        double dt = timer.seconds();
+        timer.reset();
 
-        long now = System.currentTimeMillis();
-        double dt = (now - lastLoopTime) / 1000.0;
-
-        if (dt <= 0 || dt > 0.1) dt = 0.02;
-
-        if (Math.abs(error - lastError) > 1) {
-            integral += error * dt;
-            integral = Math.max(-integralLimit, Math.min(integralLimit, integral));
-            lastErrorChangeTime = now;
-        } else if (now - lastErrorChangeTime > 200) {
-            integral = 0;
+        // Check deadband to prevent micro-oscillations
+        if (Math.abs(error) <= acceptableError) {
+            integralSum = 0;
+            double ff = (feedforwardFunction != null) ? feedforwardFunction.apply(getPosition(), error) : 0.0;
+            motor.setPower(ff);
+            lastError = error;
+            return;
         }
 
-        double derivative = (error - lastError) / dt;
-        double output = (kP * error) + (kI * integral) + (kD * derivative);
+        // Proportional term
+        double p = error * kP;
 
-        output = Math.max(-1, Math.min(1, output));
+        // Integral term with anti-windup clamping
+        integralSum += error * dt;
+        if (integralLimit > 0) {
+            integralSum = Math.max(-integralLimit, Math.min(integralLimit, integralSum));
+        }
+        double i = integralSum * kI;
 
-        if (Math.abs(error) < acceptableError) {
-            output = 0;
-            //motor.setPower(0);
-        } else {
-            motor.setPower(output);
+        // Derivative term
+        double derivative = (dt > 0) ? (error - lastError) / dt : 0;
+        double d = derivative * kD;
+
+        // Feedforward term (Gravity + Static Friction)
+        double ff = 0.0;
+        if (feedforwardFunction != null) {
+            ff = feedforwardFunction.apply(getPosition(), error);
         }
 
+        // Total output
+        double output = p + i + d + ff;
+        output = Math.max(-1.0, Math.min(1.0, output));
+
+        motor.setPower(output);
         lastError = error;
-        lastLoopTime = now;
-    }
-
-    public double getError() { return lastError; }
-
-    public boolean isAtTarget() {
-        if (powerMode) return false;
-        return Math.abs(targetPosition - motor.getCurrentPosition()) < acceptableError;
-    }
-
-    public double getPosition() { return motor.getCurrentPosition(); }
-
-    public double getTarget() { return targetPosition; }
-
-    public double getPower() { return motor.getPower(); }
-    
-    public void setkP(double kP) { this.kP = kP; }
-    public void setkI(double kI) { this.kI = kI; }
-    public void setkD(double kD) { this.kD = kD; }
-
-    public double getkP() { return this.kP; }
-    public double getkI() { return this.kI; }
-    public double getkD() { return this.kD; }
-
-    public void stop() { 
-        powerMode = true;
-        directPower = 0;
-        motor.setPower(0); 
     }
 }
