@@ -71,7 +71,20 @@ public class MotorPID {
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         targetTicks = 0;
-        integralSum = 0;
+        reset();
+    }
+
+    public void reset() {
+        this.integralSum = 0;
+        this.lastError = 0;
+        this.timer.reset();
+    }
+
+    public void stop() {
+        this.powerMode = true;
+        this.directPower = 0.0;
+        motor.setPower(0.0);
+        reset();
     }
 
     public void setPower(double power) {

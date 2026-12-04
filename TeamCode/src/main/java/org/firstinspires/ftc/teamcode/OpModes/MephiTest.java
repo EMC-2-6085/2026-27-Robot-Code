@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.SubSystems.GlassWindow;
 import org.firstinspires.ftc.teamcode.SubSystems.Mephistopheles;
 import org.firstinspires.ftc.teamcode.SubSystems.Mephistopheles.MephistophelesPath;
 import org.firstinspires.ftc.teamcode.SubSystems.Mephistopheles.PathConfig;
+import org.firstinspires.ftc.teamcode.Util.Constants.intakeArmConstants;
 
 @Autonomous(name = "Mephi go vroom vroom")
 public class MephiTest extends LinearOpMode {
@@ -61,7 +62,29 @@ public class MephiTest extends LinearOpMode {
                 telemetry.addData("Heading", robot.local.getHeading());
                 telemetry.addData("Path Done", completed);
                 telemetry.update();
-
+                
+                glassWindow.addDouble("Robot/X", robot.local.getX());
+                    glassWindow.addDouble("Robot/Y", robot.local.getY());
+                    glassWindow.addGraph("Robot/Heading", robot.local.getHeading(), null, 0.0001);
+                    glassWindow.addField("Field/Vector Map", robot.local.getX(), robot.local.getY(), robot.local.getHeading());
+                    glassWindow.addGraph("Battery/Volts", voltSensor.getVoltage(), "V", 0.01);
+                    //glassWindow.addString("Vision/Active Cluster", robot.vision.getActiveCluster());
+                    glassWindow.addDouble("Vision/Tags Visible", robot.vision.getCamDetections().size());
+                    glassWindow.addDouble("Arm/Arm Target (rad)", robot.intakeArm.getTargetPosition());
+                    glassWindow.addDouble("Arm/Arm Position (rad)", robot.intakeArm.intakeArmPID.getPosition() / intakeArmConstants.RADIANS_TO_TICKS);
+                    glassWindow.addBoolean("Arm/Arm At Target", robot.intakeArm.checkAcceptableError());
+                    glassWindow.addDouble("Intake/Intake RPM", robot.intake.getRPM());
+                    glassWindow.addDouble("Intake/Intake Target RPM", robot.intake.getTargetRPM());
+                    glassWindow.addBoolean("Intake/Intake At Target", robot.intake.checkAcceptableError());
+                    glassWindow.addDouble("Indexer/Indexer RPM", robot.indexer.getRPM());
+                    glassWindow.addDouble("Indexer/Indexer Target RPM", robot.indexer.getTargetRPM());
+                    glassWindow.addBoolean("Indexer/Indexer At Target", robot.indexer.checkAcceptableError());
+                    glassWindow.addDouble("Shooter/Shooter RPM", robot.shooter.getRPM());
+                    glassWindow.addDouble("Shooter/Shooter Target RPM", robot.shooter.getTargetRPM());
+                    glassWindow.addBoolean("Shooter/Shooter At Target", robot.shooter.checkAcceptableError());
+                    
+                    glassWindow.addGraph("Arm/Position", robot.intakeArm.intakeArmPID.getPosition(), null, 0.0001);
+                    
                 if (completed) {
                     robot.mephi.stop();
                     break;

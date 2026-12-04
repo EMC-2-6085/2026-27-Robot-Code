@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.Util;
 
 public class Constants {
-
+  //"just take it out of your pants and slap it on the keyboard" - a wise man
   public static final boolean DEBUG = true; //disable for competition
 
   public static class driveTrainConstants {
@@ -51,7 +51,7 @@ public class Constants {
     public static final double MAX_ACCELERATION = 2.0; //radians per second squared temp
 
     public static final double ARM_UP_RADIANS = 3.14159; //temp
-    public static final double ARM_DOWN_RADIANS = 1.32; //temp
+    public static final double ARM_DOWN_RADIANS = 1.2; //temp
     public static final double ARM_IN_RADIANS = 0.0; //temp
     public static final double ACCEPTABLE_ERROR = 5.0; //temp
     public static final double RADIANS_TO_TICKS = 117.46; //temp
