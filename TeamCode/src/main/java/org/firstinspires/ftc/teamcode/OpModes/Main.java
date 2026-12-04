@@ -212,6 +212,8 @@ public class Main extends LinearOpMode {
                     glassWindow.addDouble("Shooter/Shooter RPM", robot.shooter.getRPM());
                     glassWindow.addDouble("Shooter/Shooter Target RPM", robot.shooter.getTargetRPM());
                     glassWindow.addBoolean("Shooter/Shooter At Target", robot.shooter.checkAcceptableError());
+                    
+                    glassWindow.addGraph("Arm/Position", robot.intakeArm.intakeArmPID.getPosition(), null, 0.0001);
                 }
             }
 
