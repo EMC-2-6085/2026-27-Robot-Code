@@ -23,6 +23,7 @@ public class Shooter {
             shooterConstants.INTEGRAL_LIMIT,
             shooterConstants.ACCEPTABLE_ERROR
         );
+        shooterMotorPID.setMaxAcceleration(shooterConstants.MAX_ACCELERATION);
     }
 
     public void prepareShot() {

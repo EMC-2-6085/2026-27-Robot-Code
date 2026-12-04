@@ -67,6 +67,7 @@ public class Constants {
     public static final double INTEGRAL_LIMIT = 0.0;
     public static final double ACCEPTABLE_ERROR = 200.0; //RPM temp
     public static final double INTAKE_RPM = 4000.0; //target RPM temp
+    public static final double MAX_ACCELERATION = 0.0; //RPM per second squared temp
   }
 
   public static class indexerConstants {
@@ -78,6 +79,7 @@ public class Constants {
     public static final double INTEGRAL_LIMIT = 0.0;
     public static final double ACCEPTABLE_ERROR = 1.0; //RPM temp
     public static final double INDEXER_RPM = 312.0; //target RPM
+    public static final double MAX_ACCELERATION = 0.0; //RPM per second squared temp
   }
 
   public static class shooterConstants {
@@ -92,7 +94,8 @@ public class Constants {
     public static final double ACCEPTABLE_ERROR = 50.0; //RPM temp
     public static final double SHOOTER_RPM = 6000.0; //target RPM temp
     public static final double UNLOAD_RPM = -500.0; //temp
-  }
+    public static final double MAX_ACCELERATION = 0.0; //RPM per second squared temp
+  } 
 
   public static class visionConstants {
     public static final int[] RED_AUDIENCE_TAGS   = {34, 35, 36, 37};

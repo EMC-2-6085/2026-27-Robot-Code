@@ -23,6 +23,7 @@ public class Intake {
             intakeConstants.INTEGRAL_LIMIT,
             intakeConstants.ACCEPTABLE_ERROR
         );
+        intakeMotorPID.setMaxAcceleration(intakeConstants.MAX_ACCELERATION);
     }
 
     public void intake() {

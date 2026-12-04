@@ -23,6 +23,7 @@ public class Indexer {
             indexerConstants.INTEGRAL_LIMIT,
             indexerConstants.ACCEPTABLE_ERROR
         );
+        indexerMotorPID.setMaxAcceleration(indexerConstants.MAX_ACCELERATION);
     }
 
     public void spinForward() {

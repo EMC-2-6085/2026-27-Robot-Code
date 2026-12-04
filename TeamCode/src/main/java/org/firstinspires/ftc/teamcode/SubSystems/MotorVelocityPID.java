@@ -5,34 +5,27 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 public class MotorVelocityPID {
 
-    private final DcMotor motor;
     private final DcMotorEx motorEx;
     private final double encoderCPR;
 
-    private double kP;
-    private double kI;
-    private double kD;
-    private double kV;
+    private double kP, kI, kD, kV;
     private double integralLimit;
     private double acceptableError;
 
-    private double targetRPM;
-    private double integral = 0;
-    private double lastError = 0;
-    private long lastErrorChangeTime = 0;
-    private long lastLoopTime;
+    private double desiredTargetRPM = 0;
+    private double currentRampTargetRPM = 0;
+    private double maxAccelerationRPMPerSec = 0;
 
+    private double integralSum = 0;
+    private double lastError = 0;
+    
+    private long lastLoopTime = System.nanoTime();
     private boolean powerMode = false;
     private double directPower = 0;
 
     public MotorVelocityPID(DcMotor motor, double encoderCPR, double kP, double kI, double kD, double kV,
-                            double integralLimit, double acceptableError) {
-        this.motor = motor;
-        if (motor instanceof DcMotorEx) {
-            this.motorEx = (DcMotorEx) motor;
-        } else {
-            this.motorEx = null;
-        }
+                                 double integralLimit, double acceptableError) {
+        this.motorEx = (motor instanceof DcMotorEx) ? (DcMotorEx) motor : null;
         this.encoderCPR = encoderCPR;
         this.kP = kP;
         this.kI = kI;
@@ -41,93 +34,120 @@ public class MotorVelocityPID {
         this.integralLimit = integralLimit;
         this.acceptableError = acceptableError;
 
-        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
-        this.targetRPM = 0; 
-        this.integral = 0;
-        this.lastError = 0;
-        this.lastErrorChangeTime = 0;
-        this.lastLoopTime = System.currentTimeMillis();
+        if (this.motorEx != null) {
+            this.motorEx.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+            this.motorEx.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        }
+        lastLoopTime = System.nanoTime();
     }
 
     public void setTargetRPM(double rpm) {
         this.powerMode = false;
-        targetRPM = rpm; 
-        integral = 0;
-        lastError = 0;
-        lastErrorChangeTime = System.currentTimeMillis();
+        this.desiredTargetRPM = rpm;
+        
+        if (maxAccelerationRPMPerSec <= 0) {
+            if (this.currentRampTargetRPM != rpm) {
+                this.integralSum = 0;
+            }
+            this.currentRampTargetRPM = rpm;
+        }
+    }
+
+    public void setMaxAcceleration(double maxAccelerationRPMPerSec) {
+        this.maxAccelerationRPMPerSec = maxAccelerationRPMPerSec;
     }
 
     public void setPower(double power) {
         this.powerMode = true;
         this.directPower = Math.max(-1.0, Math.min(1.0, power));
-        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        motor.setPower(this.directPower);
+        if (motorEx != null) motorEx.setPower(this.directPower);
     }
 
     public void reset() {
-        this.integral = 0;
+        this.integralSum = 0;
         this.lastError = 0;
-        this.lastErrorChangeTime = System.currentTimeMillis();
-        this.lastLoopTime = System.currentTimeMillis();
+        this.desiredTargetRPM = 0;
+        this.currentRampTargetRPM = 0;
+        this.lastLoopTime = System.nanoTime();
+    }
+
+    public double getRPM() {
+        if (motorEx == null) return 0;
+        return (motorEx.getVelocity() * 60.0) / encoderCPR;
+    }
+
+    public boolean isAtTarget() {
+        return Math.abs(desiredTargetRPM - getRPM()) <= acceptableError;
+    }
+
+    public boolean isAtTargetRPM() {
+        return isAtTarget();
     }
 
     public void periodic() {
+        if (motorEx == null) return;
+
         if (powerMode) {
-            motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            motor.setPower(directPower);
+            motorEx.setPower(directPower);
+            lastLoopTime = System.nanoTime();
             return;
         }
 
-        if (targetRPM == 0) {
-            motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            motor.setPower(0);
-            integral = 0;
+        long now = System.nanoTime();
+        double dt = (now - lastLoopTime) / 1_000_000_000.0;
+        lastLoopTime = now;
+        
+        if (dt <= 0 || dt > 0.5) dt = 0.02;
+
+        if (maxAccelerationRPMPerSec > 0) {
+            double maxDelta = maxAccelerationRPMPerSec * dt;
+            if (currentRampTargetRPM < desiredTargetRPM) {
+                currentRampTargetRPM = Math.min(desiredTargetRPM, currentRampTargetRPM + maxDelta);
+            } else if (currentRampTargetRPM > desiredTargetRPM) {
+                currentRampTargetRPM = Math.max(desiredTargetRPM, currentRampTargetRPM - maxDelta);
+            }
+        } else {
+            currentRampTargetRPM = desiredTargetRPM;
+        }
+
+        if (currentRampTargetRPM == 0 && desiredTargetRPM == 0) {
+            motorEx.setPower(0);
+            integralSum = 0;
             lastError = 0;
             return;
         }
 
-        long now = System.currentTimeMillis();
-        double dt = (now - lastLoopTime) / 1000.0;
-        if (dt <= 0) dt = 0.02;
+        double currentRPM = getRPM();
+        double error = currentRampTargetRPM - currentRPM;
 
-        double currentTicksPerSec = (motorEx != null) ? motorEx.getVelocity() : 0;
-        double currentRPM = (currentTicksPerSec * 60.0) / encoderCPR;
+        double p = error * kP;
 
-        double error = targetRPM - currentRPM;
+        integralSum += error * dt;
+        if (integralLimit > 0) {
+            integralSum = Math.max(-integralLimit, Math.min(integralLimit, integralSum));
+        }
+        double i = integralSum * kI;
+
         double derivative = (error - lastError) / dt;
+        double d = derivative * kD;
 
-        double feedForward = targetRPM * kV;
+        double ff = currentRampTargetRPM * kV;
 
-        double output = feedForward + (kP * error) + (kD * derivative);
-
+        double output = ff + p + i + d;
         output = Math.max(-1.0, Math.min(1.0, output));
 
-        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        motor.setPower(output);
-
+        motorEx.setPower(output);
         lastError = error;
-        lastLoopTime = now;
     }
 
-    public double getError() { return lastError; }
-
-    public boolean isAtTargetRPM() {
-        if (powerMode) return false;
-        double currentTicksPerSec = (motorEx != null) ? motorEx.getVelocity() : 0;
-        double currentRPM = (currentTicksPerSec * 60.0) / encoderCPR;
-        return Math.abs(targetRPM - currentRPM) < acceptableError;
+    public void stop() {
+        powerMode = true;
+        directPower = 0;
+        desiredTargetRPM = 0;
+        currentRampTargetRPM = 0;
+        if (motorEx != null) motorEx.setPower(0);
     }
 
-    public double getRPM() {
-        double currentTicksPerSec = (motorEx != null) ? motorEx.getVelocity() : 0;
-        return (currentTicksPerSec * 60.0) / encoderCPR;
-    }
-
-    public double getTargetRPM() { return targetRPM; }
-    public double getPower() { return motor.getPower(); }
-    
     public void setkP(double kP) { this.kP = kP; }
     public void setkI(double kI) { this.kI = kI; }
     public void setkD(double kD) { this.kD = kD; }
@@ -137,11 +157,8 @@ public class MotorVelocityPID {
     public double getkI() { return this.kI; }
     public double getkD() { return this.kD; }
     public double getkV() { return this.kV; }
-
-    public void stop() { 
-        powerMode = true;
-        directPower = 0;
-        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        motor.setPower(0); 
-    }
+    public double getError() { return desiredTargetRPM - getRPM(); }
+    public double getTargetRPM() { return desiredTargetRPM; }
+    public double getRampedTargetRPM() { return currentRampTargetRPM; }
+    public double getPower() { return motorEx != null ? motorEx.getPower() : 0; }
 }
