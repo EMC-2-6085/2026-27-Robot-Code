@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.Commands.BackwardIndexCommand;
 import org.firstinspires.ftc.teamcode.Commands.ShootCommand;
 import org.firstinspires.ftc.teamcode.Commands.OhShitCommand;
 import java.util.List;
-
+//everything set for red team rn
 @TeleOp(name = "Main TeleOp")
 public class Main extends LinearOpMode {
     
@@ -24,6 +24,7 @@ public class Main extends LinearOpMode {
     private double targetHeading;
     private double currentHeading;
     private boolean moveField = true;
+    private boolean isRed = true;
     private double x;
     private double y;
     private VoltageSensor voltSensor; 
@@ -48,7 +49,7 @@ public class Main extends LinearOpMode {
         IntakeCommand raiseCommand = new IntakeCommand(robot.intakeArm, robot.intake, intakeArmConstants.ARM_UP_RADIANS);
         IntakeCommand lowerCommand = new IntakeCommand(robot.intakeArm, robot.intake, intakeArmConstants.ARM_DOWN_RADIANS);
         IntakeCommand inCommand = new IntakeCommand(robot.intakeArm, robot.intake,intakeArmConstants.ARM_IN_RADIANS);
-        ShootCommand shootCommand = new ShootCommand(robot.mephi, robot.vision, robot.local, robot.shooter, robot.indexer, 80, true);
+        ShootCommand shootCommand = new ShootCommand(robot.mephi, robot.vision, robot.local, robot.shooter, robot.indexer, 80, isRed);
         //true if on red alliance, false if on blue alliance
         ForwardIndexCommand forwardIndex = new ForwardIndexCommand(robot.indexer);
         BackwardIndexCommand backwardIndex = new BackwardIndexCommand(robot.indexer);
@@ -66,7 +67,9 @@ public class Main extends LinearOpMode {
                 robot.indexer.periodic();
                 robot.shooter.periodic();
                 //robot.vision.update(); camera not wired yet
-
+                
+                //robot.shooter.prepareShot();
+                
                 currentHeading = robot.local.getHeading();
                 double turn = gamepad1.right_stick_x;
 
@@ -90,7 +93,7 @@ public class Main extends LinearOpMode {
                 } else {
                     targetHeading = currentHeading;
                 }
-                robot.drive.moveRobot(x, y, turn, currentHeading, targetHeading, moveField);
+                robot.drive.moveRobot(x, y, turn, currentHeading + driveTrainConstants.RED_HEADING_OFFSET, targetHeading + driveTrainConstants.RED_HEADING_OFFSET, moveField);
 
                 //toggle movement type
                 if (gamepad1.backWasPressed()) { 
@@ -121,6 +124,10 @@ public class Main extends LinearOpMode {
                     shootCommand.end();
                     isShooting = true;
                 }
+                //stop shooting
+                if (gamepad2.leftTriggerWasPressed()) {
+                    shootCommand.end();
+                }
                 if (isShooting) {
                     shootCommand.execute();
                     if (shootCommand.isFinished()) {
@@ -146,6 +153,13 @@ public class Main extends LinearOpMode {
                     robot.intakeArm.setArmTargetPosition(0);
                 }
                 
+                
+                //temp
+                if (gamepad1.y) {
+                    robot.local.setX(0.2286);
+                    robot.local.setY(0.2286);
+                }
+                
                 telemetry.addData("Movement", moveField ? "Field" : "Robot");
                 telemetry.addData("X (m)", robot.local.getX());
                 telemetry.addData("Y (m)", robot.local.getY());
@@ -163,6 +177,7 @@ public class Main extends LinearOpMode {
                 telemetry.addData("error", Math.abs(robot.intakeArm.intakeArmPID.getError()));
                 telemetry.addData("target", robot.intakeArm.getTargetPosition());
                 telemetry.addData("pos", robot.intakeArm.intakeArmPID.getPosition());
+                //telemetry.addData("power", robot.intakeArm.intakeArmPID.getPower());
                 
                 //target position for shooting
                 double[] targetPose = robot.vision.getActiveTargetPosition(robot.local);
@@ -212,6 +227,7 @@ public class Main extends LinearOpMode {
                     glassWindow.addDouble("Shooter/Shooter RPM", robot.shooter.getRPM());
                     glassWindow.addDouble("Shooter/Shooter Target RPM", robot.shooter.getTargetRPM());
                     glassWindow.addBoolean("Shooter/Shooter At Target", robot.shooter.checkAcceptableError());
+                    glassWindow.addBoolean("Robot/Is Red?", isRed);
                     
                     glassWindow.addGraph("Arm/Position", robot.intakeArm.intakeArmPID.getPosition(), null, 0.0001);
                 }

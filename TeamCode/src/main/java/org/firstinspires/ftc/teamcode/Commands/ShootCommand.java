@@ -72,24 +72,24 @@ public class ShootCommand {
             double targetX;
             double targetY;
 
-            double goalYAudience = 0.003;     
-            double goalYBackside = 3.6576;  
+            double goalYAudience = shooterConstants.GOAL_Y_AUDIENCE;     
+            double goalYBackside = shooterConstants.GOAL_Y_BACKSIDE;  
 
             boolean isBackside = (currentY >= 2.3288);
             double goalY = isBackside ? goalYBackside : goalYAudience;
 
             if (isBackside) {
-                targetHeading = 3.14; 
+                targetHeading = shooterConstants.GOAL_HEADING_BACKSIDE; 
                 targetY = goalY - shooterConstants.SHOOT_DISTANCE;
             } else {
-                targetHeading = 0.0;
+                targetHeading = shooterConstants.GOAL_HEADING_AUDIENCE;
                 targetY = goalY + shooterConstants.SHOOT_DISTANCE;
             }
             
             if (this.isRed) {
-                targetX = 1.2927;
+                targetX =  shooterConstants.GOAL_X_RED;
             } else {
-                targetX = 1.908;
+                targetX = shooterConstants.GOAL_X_BLUE;
             }
 
             targetPose = new double[] { targetX, targetY, targetHeading };
@@ -121,6 +121,7 @@ public class ShootCommand {
         targetPose = null;
         finished = false;
         shotPrepared = false;
+        shooter.stop();
     }
 
     public boolean isFinished() {

@@ -138,8 +138,8 @@ public class Mephistopheles {
         rightRearPID.periodic();
 
         boolean isRapid = "G00".equals(motionType);
-        double positionTolerance = isRapid ? 0.20 : 0.08;
-        double headingTolerance  = isRapid ? 0.15 : 0.05;
+        double positionTolerance = isRapid ? 0.25 : 0.2;
+        double headingTolerance  = isRapid ? 0.15 : 0.1;
 
         boolean positionReached = distance < positionTolerance;
         boolean headingReached  = Math.abs(headingError) < headingTolerance;

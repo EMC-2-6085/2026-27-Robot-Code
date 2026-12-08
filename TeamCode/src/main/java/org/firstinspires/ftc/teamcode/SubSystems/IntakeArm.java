@@ -55,7 +55,7 @@ public class IntakeArm {
             intakeArmPID.setTarget(0);
         }
         if (checkAcceptableError() == true) {
-            setTargetToCurrentPos();
+            //setTargetToCurrentPos();
         }
     }
 }

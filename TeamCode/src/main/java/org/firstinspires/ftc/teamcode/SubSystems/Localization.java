@@ -19,7 +19,7 @@ public class Localization {
 
         pinpoint.setOffsets(localizationConstants.Y_OFFSET, localizationConstants.X_OFFSET, DistanceUnit.MM); 
         pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.REVERSED);
+        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.REVERSED, GoBildaPinpointDriver.EncoderDirection.FORWARD);
         pinpoint.update(); 
     }
 
@@ -61,8 +61,8 @@ public class Localization {
         double rawX = rawPose.getX(DistanceUnit.METER);
         double rawY = rawPose.getY(DistanceUnit.METER);
                 
-        this.x = rawY;
-        this.y = rawX;
+        this.x = rawY * 1.0853;
+        this.y = rawX * 1.0853;
         this.heading = rawPose.getHeading(AngleUnit.RADIANS);
     }
 
