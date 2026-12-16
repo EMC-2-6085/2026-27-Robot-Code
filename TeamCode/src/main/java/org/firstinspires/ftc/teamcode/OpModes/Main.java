@@ -66,9 +66,7 @@ public class Main extends LinearOpMode {
                 robot.intakeArm.periodic();
                 robot.indexer.periodic();
                 robot.shooter.periodic();
-                //robot.vision.update(); camera not wired yet
-                
-                //robot.shooter.prepareShot();
+                //robot.vision.update(); need to fix some bugs
                 
                 currentHeading = robot.local.getHeading();
                 double turn = gamepad1.right_stick_x;
@@ -208,28 +206,40 @@ public class Main extends LinearOpMode {
 
                 if (Constants.DEBUG == true) {
                     //i love telemetry charlie! i love telemetry!
+                    glassWindow.addBoolean("Robot/Is Red?", isRed);
+                    //odometry
                     glassWindow.addDouble("Robot/X", robot.local.getX());
                     glassWindow.addDouble("Robot/Y", robot.local.getY());
-                    glassWindow.addGraph("Robot/Heading", robot.local.getHeading(), null, 0.0001);
+                    glassWindow.addDouble("Robot/Heading", robot.local.getHeading());
+                    glassWindow.addGraph("Robot/Heading ", robot.local.getHeading(), null, 0.0001);
                     glassWindow.addField("Field/Vector Map", robot.local.getX(), robot.local.getY(), robot.local.getHeading());
-                    glassWindow.addGraph("Battery/Volts", voltSensor.getVoltage(), "V", 0.01);
-                    //glassWindow.addString("Vision/Active Cluster", robot.vision.getActiveCluster());
+                    //battery
+                    glassWindow.addDouble("Battery/Volts", voltSensor.getVoltage());
+                    glassWindow.addGraph("Battery/Volts ", voltSensor.getVoltage(), "V", 0.01);
+                    //vision
                     glassWindow.addDouble("Vision/Tags Visible", robot.vision.getCamDetections().size());
-                    glassWindow.addDouble("Arm/Arm Target (rad)", robot.intakeArm.getTargetPosition());
+                    //glassWindow.addString("Vision/Active Cluster", robot.vision.getActiveCluster());
+                    //currently bugged ^
+                    //intake arm
                     glassWindow.addDouble("Arm/Arm Position (rad)", robot.intakeArm.intakeArmPID.getPosition() / intakeArmConstants.RADIANS_TO_TICKS);
+                    glassWindow.addGraph("Arm/Arm Position (rad) ", robot.intakeArm.intakeArmPID.getPosition() / intakeArmConstants.RADIANS_TO_TICKS, "rad", 0.001);
+                    glassWindow.addDouble("Arm/Arm Target (rad)", robot.intakeArm.getTargetPosition());
                     glassWindow.addBoolean("Arm/Arm At Target", robot.intakeArm.checkAcceptableError());
+                    //intake
                     glassWindow.addDouble("Intake/Intake RPM", robot.intake.getRPM());
+                    glassWindow.addGraph("Intake/Intake RPM ", robot.intake.getRPM(), null, 0.1);
                     glassWindow.addDouble("Intake/Intake Target RPM", robot.intake.getTargetRPM());
                     glassWindow.addBoolean("Intake/Intake At Target", robot.intake.checkAcceptableError());
+                    //indexer
                     glassWindow.addDouble("Indexer/Indexer RPM", robot.indexer.getRPM());
+                    glassWindow.addGraph("Indexer/Indexer RPM ", robot.indexer.getRPM(), null, 0.1);
                     glassWindow.addDouble("Indexer/Indexer Target RPM", robot.indexer.getTargetRPM());
                     glassWindow.addBoolean("Indexer/Indexer At Target", robot.indexer.checkAcceptableError());
+                    //shooter
                     glassWindow.addDouble("Shooter/Shooter RPM", robot.shooter.getRPM());
+                    glassWindow.addGraph("Shooter/Shooter RPM ", robot.shooter.getRPM(), null, 0.1);
                     glassWindow.addDouble("Shooter/Shooter Target RPM", robot.shooter.getTargetRPM());
                     glassWindow.addBoolean("Shooter/Shooter At Target", robot.shooter.checkAcceptableError());
-                    glassWindow.addBoolean("Robot/Is Red?", isRed);
-                    
-                    glassWindow.addGraph("Arm/Position", robot.intakeArm.intakeArmPID.getPosition(), null, 0.0001);
                 }
             }
 

@@ -30,7 +30,7 @@ public class MephiTest extends LinearOpMode {
             glassWindow.start(); 
         } catch(Exception ignored) {}
 
-        PathConfig config = new PathConfig("DemoPath.gcode");
+        PathConfig config = new PathConfig("Calibrate.gcode");
 
         pathFollower = new MephistophelesPath(
                 robot.mephi,
