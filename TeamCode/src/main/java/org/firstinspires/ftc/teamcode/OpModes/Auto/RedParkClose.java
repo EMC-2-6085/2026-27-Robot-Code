@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.OpModes;
+package org.firstinspires.ftc.teamcode.OpModes.Auto;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.SubSystems.Mephistopheles.MephistophelesPa
 import org.firstinspires.ftc.teamcode.SubSystems.Mephistopheles.PathConfig;
 import org.firstinspires.ftc.teamcode.Util.Constants.intakeArmConstants;
 
-@Autonomous(name = "Red Park Close")
+@Autonomous(name = "Blue Park Close", group = "Red")
 public class RedParkClose extends LinearOpMode {
     
     private Robot robot;

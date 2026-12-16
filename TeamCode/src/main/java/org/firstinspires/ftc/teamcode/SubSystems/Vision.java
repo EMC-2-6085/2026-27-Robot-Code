@@ -202,6 +202,14 @@ public class Vision {
         return this.activeHiveCluster;
     }
 
+    public String getActiveHiveClusterString() {
+        HiveCluster cluster = this.activeHiveCluster;
+        if (cluster == null) {
+            return HiveCluster.NONE.name();
+        }
+        return cluster.name();
+    }
+
     public double[] getActiveTargetPosition(Localization localization) {
         switch (activeHiveCluster) {
             case RED_AUDIENCE:

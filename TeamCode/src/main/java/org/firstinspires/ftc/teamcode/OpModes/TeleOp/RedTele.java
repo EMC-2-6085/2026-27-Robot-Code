@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.OpModes;
+package org.firstinspires.ftc.teamcode.OpModes.TeleOp;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -16,15 +16,15 @@ import org.firstinspires.ftc.teamcode.Commands.BackwardIndexCommand;
 import org.firstinspires.ftc.teamcode.Commands.ShootCommand;
 import org.firstinspires.ftc.teamcode.Commands.OhShitCommand;
 import java.util.List;
-//everything set for blue team rn
-@TeleOp(name = "Blue TeleOp")
-public class BlueTele extends LinearOpMode {
+//everything set for red team rn
+@TeleOp(name = "Red TeleOp", group = "Red")
+public class RedTele extends LinearOpMode {
     
     private GlassWindow glassWindow;
     private double targetHeading;
     private double currentHeading;
     private boolean moveField = true;
-    private boolean isRed = false;
+    private boolean isRed = true;
     private double x;
     private double y;
     private VoltageSensor voltSensor; 
@@ -91,7 +91,7 @@ public class BlueTele extends LinearOpMode {
                 } else {
                     targetHeading = currentHeading;
                 }
-                robot.drive.moveRobot(x, y, turn, currentHeading + driveTrainConstants.BLUE_HEADING_OFFSET, targetHeading + driveTrainConstants.BLUE_HEADING_OFFSET, moveField);
+                robot.drive.moveRobot(x, y, turn, currentHeading + driveTrainConstants.RED_HEADING_OFFSET, targetHeading + driveTrainConstants.RED_HEADING_OFFSET, moveField);
 
                 //toggle movement type
                 if (gamepad1.backWasPressed()) { 

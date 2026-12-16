@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.OpModes;
+package org.firstinspires.ftc.teamcode.OpModes.TeleOp;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -17,8 +17,8 @@ import org.firstinspires.ftc.teamcode.Commands.ShootCommand;
 import org.firstinspires.ftc.teamcode.Commands.OhShitCommand;
 import java.util.List;
 //everything set for red team rn
-@TeleOp(name = "Red TeleOp")
-public class RedTele extends LinearOpMode {
+@TeleOp(name = "Main TeleOp")
+public class Main extends LinearOpMode {
     
     private GlassWindow glassWindow;
     private double targetHeading;
@@ -56,9 +56,11 @@ public class RedTele extends LinearOpMode {
         OhShitCommand ohShitCommand = new OhShitCommand(robot.intake, robot.intakeArm, robot.indexer,robot.shooter);
         
         boolean isShooting = false;
-        
+        robot.lights.setOrange();
+
         waitForStart();
 
+        robot.lights.startBlinking();
         try {
             while (opModeIsActive()) {
                 robot.local.periodic();
@@ -218,8 +220,7 @@ public class RedTele extends LinearOpMode {
                     glassWindow.addGraph("Battery/Volts ", voltSensor.getVoltage(), "V", 0.01);
                     //vision
                     glassWindow.addDouble("Vision/Tags Visible", robot.vision.getCamDetections().size());
-                    //glassWindow.addString("Vision/Active Cluster", robot.vision.getActiveCluster());
-                    //currently bugged ^
+                    glassWindow.addString("Vision/Active Cluster", robot.vision.getActiveClusterString());
                     //intake arm
                     glassWindow.addDouble("Arm/Arm Position (rad)", robot.intakeArm.intakeArmPID.getPosition() / intakeArmConstants.RADIANS_TO_TICKS);
                     glassWindow.addGraph("Arm/Arm Position (rad) ", robot.intakeArm.intakeArmPID.getPosition() / intakeArmConstants.RADIANS_TO_TICKS, "rad", 0.001);
@@ -240,6 +241,9 @@ public class RedTele extends LinearOpMode {
                     glassWindow.addGraph("Shooter/Shooter RPM ", robot.shooter.getRPM(), null, 0.1);
                     glassWindow.addDouble("Shooter/Shooter Target RPM", robot.shooter.getTargetRPM());
                     glassWindow.addBoolean("Shooter/Shooter At Target", robot.shooter.checkAcceptableError());
+                    //lights
+                    glassWindow.addDouble("Lights/Color", robot.lights.getColor());
+                    glassWindow.addBoolean("Lights/Is Blinking?", robot.lights.getBlinking());
                 }
             }
 
