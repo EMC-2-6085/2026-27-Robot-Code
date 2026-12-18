@@ -76,14 +76,14 @@ public class Constants {
   }
 
   public static class indexerConstants {
-    public static final double ENCODER_CPR = 537.7;
+    public static final double ENCODER_CPR = 145.1;
     public static final double INDEXER_KP = 0.0032; //temp
     public static final double INDEXER_KI = 0.0; //temp
     public static final double INDEXER_KD = 0.0; //temp
     public static final double INDEXER_KV = 0.0015;
     public static final double INTEGRAL_LIMIT = 0.0;
     public static final double ACCEPTABLE_ERROR = 1.0; //RPM temp
-    public static final double INDEXER_RPM = 312.0; //target RPM
+    public static final double INDEXER_RPM = 1150; //target RPM
   }
 
   public static class shooterConstants {
