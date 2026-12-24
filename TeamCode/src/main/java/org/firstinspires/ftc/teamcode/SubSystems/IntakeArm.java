@@ -20,13 +20,13 @@ public class IntakeArm {
     public IntakeArm(HardwareMap hardwareMap) {
         intakeArm = hardwareMap.get(DcMotor.class, "intakeArm");
         intakeArm.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-
+        intakeArm.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         intakeArmPID = new MotorPID(
             intakeArm,
             intakeArmConstants.ARM_KP,
             intakeArmConstants.ARM_KI,
             intakeArmConstants.ARM_KD,
-            intakeArmConstants.INTEGRAL_LIMIT,   // now max I-term power, not integral sum
+            intakeArmConstants.INTEGRAL_LIMIT,
             intakeArmConstants.ACCEPTABLE_ERROR
         );
 
@@ -62,6 +62,10 @@ public class IntakeArm {
     public boolean checkAcceptableError() {
         return intakeArmPID.isAtTarget();
     }
+    
+    public double getTargetPosition() {
+        return intakeArmPID.getTarget() / intakeArmConstants.RADIANS_TO_TICKS;
+    }
 
     public void setTargetToCurrentPos() {
         double currentRadians = intakeArm.getCurrentPosition() / intakeArmConstants.RADIANS_TO_TICKS;
@@ -69,7 +73,6 @@ public class IntakeArm {
         setArmTargetPosition(currentRadians);
     }
 
-    /** Call once at the start of an OpMode if the arm is at its hard stop. */
     public void zeroEncoder() {
         intakeArmPID.zeroEncoder();
         profileSetpoint = new TrapezoidProfile.State(0, 0);
@@ -77,7 +80,6 @@ public class IntakeArm {
         armTargetRadians = 0;
     }
 
-    /** Call EVERY loop, unconditionally. */
     public void periodic() {
         double dt = Math.min(loopTimer.seconds(), intakeArmConstants.MAX_LOOP_DT);
         loopTimer.reset();
@@ -87,23 +89,12 @@ public class IntakeArm {
         double targetTicks = profileSetpoint.position * intakeArmConstants.RADIANS_TO_TICKS;
         intakeArmPID.setTarget(targetTicks);
 
-        // velocity feedforward so the PID isn't doing all the work to chase the profile
         double velocityFF = intakeArmConstants.ARM_KV * profileSetpoint.velocity;
         intakeArmPID.periodic(velocityFF);
-    }
-
-    /** Add to your OpMode telemetry while tuning. */
-    public void addTelemetry(org.firstinspires.ftc.robotcore.external.Telemetry t) {
-        t.addData("goal rad", armTargetRadians);
-        t.addData("setpoint rad", profileSetpoint.position);
-        t.addData("setpoint vel", profileSetpoint.velocity);
-        t.addData("target ticks", intakeArmPID.getTarget());
-        t.addData("pos ticks", intakeArmPID.getPosition());
-        t.addData("error", intakeArmPID.getError());
-        t.addData("P", intakeArmPID.getP());
-        t.addData("I", intakeArmPID.getI());
-        t.addData("D", intakeArmPID.getD());
-        t.addData("FF", intakeArmPID.getFF());
-        t.addData("output", intakeArmPID.getOutput());
+        
+        if (getTargetPosition() < 0.1 && Math.abs(intakeArmPID.getError()) <= 150 && intakeArmPID.getPosition() < 70) {
+            intakeArmPID.zeroEncoder();
+            intakeArmPID.setTarget(0);
+        }
     }
 }

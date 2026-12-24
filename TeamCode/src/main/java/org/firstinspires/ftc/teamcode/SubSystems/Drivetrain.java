@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.SubSystems;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.teamcode.Util.Constants.driveTrainConstants;
 
 public class Drivetrain {
@@ -66,11 +67,11 @@ public class Drivetrain {
     }
 
     public void multiUp() {
-        //velocityMulti = Math.clamp(velocityMulti + 0.2, 0.2, 1.0);
+        velocityMulti = Range.clip(velocityMulti + 0.2, 0.2, 1.0);
     }
 
     public void multiDown() {
-       // velocityMulti = Math.clamp(velocityMulti - 0.2, 0.2, 1.0);
+        velocityMulti = Range.clip(velocityMulti - 0.2, 0.2, 1.0);
     }
 
     public double getMulti() {

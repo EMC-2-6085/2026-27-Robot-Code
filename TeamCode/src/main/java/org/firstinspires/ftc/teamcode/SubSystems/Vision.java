@@ -202,7 +202,7 @@ public class Vision {
         return this.activeHiveCluster;
     }
 
-    public String getActiveHiveClusterString() {
+    public String getActiveClusterString() {
         HiveCluster cluster = this.activeHiveCluster;
         if (cluster == null) {
             return HiveCluster.NONE.name();

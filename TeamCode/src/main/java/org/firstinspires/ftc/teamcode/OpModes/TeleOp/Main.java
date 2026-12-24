@@ -104,11 +104,11 @@ public class Main extends LinearOpMode {
                     robot.local.resetGyro();
                 }
                 //speed down
-                if (gamepad1.leftTriggerWasPressed()) {
+                if (gamepad1.left_trigger > 0.2) {
                     robot.drive.multiDown();
                 }
                 //speed up
-                if (gamepad1.rightTriggerWasPressed()) {
+                if (gamepad1.right_trigger > 0.2) {
                     robot.drive.multiUp();
                 }
                 //intake arm positions
@@ -160,24 +160,37 @@ public class Main extends LinearOpMode {
                     robot.local.setY(0.2286);
                 }
                 
-                telemetry.addData("Movement", moveField ? "Field" : "Robot");
-                telemetry.addData("X (m)", robot.local.getX());
-                telemetry.addData("Y (m)", robot.local.getY());
-                telemetry.addData("Heading (rad)", currentHeading);
-                telemetry.addData("Active Cluster", robot.vision.getActiveCluster());
+                telemetry.addData("Is Red?", isRed);
+                //drivetrain
+                telemetry.addData("Velcity Multi", robot.drive.getMulti());
+                //odometry
+                telemetry.addData("X", robot.local.getX());
+                telemetry.addData("Y", robot.local.getY());
+                telemetry.addData("Heading", robot.local.getHeading());
+                //battery
+                telemetry.addData("Volts", voltSensor.getVoltage());
+                //vision
                 telemetry.addData("Tags Visible", robot.vision.getCamDetections().size());
+                telemetry.addData("Active Cluster", robot.vision.getActiveClusterString());
+                //intake arm
+                telemetry.addData("Arm Position (rad)", robot.intakeArm.intakeArmPID.getPosition() / intakeArmConstants.RADIANS_TO_TICKS);
                 telemetry.addData("Arm Target (rad)", robot.intakeArm.getTargetPosition());
                 telemetry.addData("Arm At Target", robot.intakeArm.checkAcceptableError());
+                //intake
                 telemetry.addData("Intake RPM", robot.intake.getRPM());
+                telemetry.addData("Intake Target RPM", robot.intake.getTargetRPM());
                 telemetry.addData("Intake At Target", robot.intake.checkAcceptableError());
+                //indexer
                 telemetry.addData("Indexer RPM", robot.indexer.getRPM());
+                telemetry.addData("Indexer Target RPM", robot.indexer.getTargetRPM());
                 telemetry.addData("Indexer At Target", robot.indexer.checkAcceptableError());
+                //shooter
                 telemetry.addData("Shooter RPM", robot.shooter.getRPM());
+                telemetry.addData("Shooter Target RPM", robot.shooter.getTargetRPM());
                 telemetry.addData("Shooter At Target", robot.shooter.checkAcceptableError());
-                telemetry.addData("error", Math.abs(robot.intakeArm.intakeArmPID.getError()));
-                telemetry.addData("target", robot.intakeArm.getTargetPosition());
-                telemetry.addData("pos", robot.intakeArm.intakeArmPID.getPosition());
-                //telemetry.addData("power", robot.intakeArm.intakeArmPID.getPower());
+                //lights
+                telemetry.addData("Color", robot.lights.getColor());
+                telemetry.addData("Is Blinking?", robot.lights.getBlinking());
                 
                 //target position for shooting
                 double[] targetPose = robot.vision.getActiveTargetPosition(robot.local);
@@ -209,6 +222,8 @@ public class Main extends LinearOpMode {
                 if (Constants.DEBUG == true) {
                     //i love telemetry charlie! i love telemetry!
                     glassWindow.addBoolean("Robot/Is Red?", isRed);
+                    //drivetrain
+                    glassWindow.addDouble("Drivetrain/Velcity Multi", robot.drive.getMulti());
                     //odometry
                     glassWindow.addDouble("Robot/X", robot.local.getX());
                     glassWindow.addDouble("Robot/Y", robot.local.getY());

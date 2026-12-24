@@ -10,7 +10,7 @@ public class MotorPID {
 
     private final DcMotor motor;
     private double kP, kI, kD;
-    private double maxIntegralOutput;   // max POWER the I term can contribute
+    private double maxIntegralOutput;
     private double acceptableError;
 
     private double targetTicks = 0;
@@ -23,7 +23,6 @@ public class MotorPID {
     private boolean powerMode = false;
     private double directPower = 0.0;
 
-    // telemetry helpers
     private double lastP, lastI, lastD, lastFF, lastOutput;
 
     public MotorPID(DcMotor motor, double kP, double kI, double kD, double maxIntegralOutput, double acceptableError) {
@@ -49,11 +48,10 @@ public class MotorPID {
         this.feedforwardFunction = ff;
     }
 
-    /** Does NOT reset the integral, so it is safe to call every loop with a moving setpoint. */
     public void setTarget(double targetTicks) {
         if (powerMode) {
             powerMode = false;
-            reset(); // clean D and I when coming back from manual power
+            reset();
         }
         this.targetTicks = targetTicks;
     }
@@ -97,7 +95,6 @@ public class MotorPID {
         periodic(0.0);
     }
 
-    /** extraFF is added to the output (e.g. kV * profile velocity). */
     public void periodic(double extraFF) {
         double dt = Math.min(timer.seconds(), MAX_DT);
         timer.reset();
@@ -108,13 +105,11 @@ public class MotorPID {
             return;
         }
 
-        double position = getPosition(); // read once per loop
+        double position = getPosition();
         double error = targetTicks - position;
 
-        // P
         double p = kP * error;
 
-        // I: clamp the sum so the I TERM never exceeds maxIntegralOutput
         double i = 0.0;
         if (kI > 0 && dt > 0) {
             integralSum += error * dt;
@@ -123,14 +118,12 @@ public class MotorPID {
             i = kI * integralSum;
         }
 
-        // D
         double d = 0.0;
         if (dt > 0) {
             d = kD * (error - lastError) / dt;
         }
         lastError = error;
 
-        // Feedforward (gravity, static) plus extra (velocity)
         double ff = extraFF;
         if (feedforwardFunction != null) {
             ff += feedforwardFunction.apply(position, error);
